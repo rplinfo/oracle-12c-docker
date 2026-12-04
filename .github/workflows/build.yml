@@ -49,7 +49,7 @@ jobs:
           case "$URL" in
             *drive.google.com*)
               # Ficheiros grandes no Drive passam por uma página de confirmação; o gdown trata disso.
-              pipx run gdown --fuzzy --quiet "$URL" -O linuxx64_12201_database.zip ;;
+              pipx run --spec gdown==6.5.2 gdown --quiet --retries 3 "$URL" -O linuxx64_12201_database.zip ;;
             *dropbox.com*)
               # dl=0 devolve a página HTML; dl=1 devolve o ficheiro.
               curl -fsSL "${URL/dl=0/dl=1}" -o linuxx64_12201_database.zip ;;
