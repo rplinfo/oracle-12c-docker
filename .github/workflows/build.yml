@@ -1,0 +1,73 @@
+name: build
+
+# Faz o build da imagem e publica-a no ghcr.io.
+# Configuração necessária no repo (Settings → Secrets and variables → Actions):
+#   secret   ORACLE_ZIP_URL     link privado do linuxx64_12201_database.zip (Dropbox ou Google Drive)
+#   variable ORACLE_ZIP_SHA256  sha256 do zip (sha256sum linuxx64_12201_database.zip)
+
+on:
+  workflow_dispatch:
+    inputs:
+      edition:
+        description: Edição do Oracle
+        type: choice
+        options: [SE2, EE]
+        default: SE2
+  push:
+    branches: [main]
+    paths: [Dockerfile, db_inst.rsp, 'scripts/**', .github/workflows/build.yml]
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/oracle-12c
+  EDITION: ${{ inputs.edition || 'SE2' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      # O runner traz ~14 GB livres. O build precisa de ~25 GB: apagar toolchains que não são usados.
+      - name: Libertar disco
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache /usr/local/share/boost
+          sudo docker image prune -af
+          df -h /
+
+      - name: Descarregar instalador
+        env:
+          URL: ${{ secrets.ORACLE_ZIP_URL }}
+          SHA256: ${{ vars.ORACLE_ZIP_SHA256 }}
+        run: |
+          test -n "$URL"    || { echo "::error::secret ORACLE_ZIP_URL em falta"; exit 1; }
+          test -n "$SHA256" || { echo "::error::variable ORACLE_ZIP_SHA256 em falta"; exit 1; }
+          case "$URL" in
+            *drive.google.com*)
+              # Ficheiros grandes no Drive passam por uma página de confirmação; o gdown trata disso.
+              pipx run gdown --fuzzy --quiet "$URL" -O linuxx64_12201_database.zip ;;
+            *dropbox.com*)
+              # dl=0 devolve a página HTML; dl=1 devolve o ficheiro.
+              curl -fsSL "${URL/dl=0/dl=1}" -o linuxx64_12201_database.zip ;;
+            *)
+              curl -fsSL "$URL" -o linuxx64_12201_database.zip ;;
+          esac
+          echo "$SHA256  linuxx64_12201_database.zip" | sha256sum -c -
+
+      - name: Login no ghcr.io
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Build
+        run: |
+          tag=$(echo "$EDITION" | tr '[:upper:]' '[:lower:]')
+          docker build --build-arg ORACLE_EDITION="$EDITION" \
+            -t "$IMAGE:12.2.0.1-$tag" -t "$IMAGE:12.2.0.1-$tag-${GITHUB_SHA::7}" .
+          rm -f linuxx64_12201_database.zip
+          df -h /
+
+      - name: Push
+        run: docker push --all-tags "$IMAGE"

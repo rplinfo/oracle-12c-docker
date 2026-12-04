@@ -1,0 +1,15 @@
+services:
+  oracle:
+    image: ghcr.io/rplinfo/oracle-12c:12.2.0.1-se2
+    container_name: oracle-12c
+    ports:
+      - "1521:1521"
+    environment:
+      - ORACLE_PWD=oracle
+      - DBCA_TOTAL_MEMORY=4096
+    volumes:
+      - oracle_data:/u01/app/oracle/oradata
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+
+volumes:
+  oracle_data:
