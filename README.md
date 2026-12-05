@@ -5,41 +5,14 @@
 Imagem Docker do Oracle Database 12.2.0.1 (SE2 ou EE) para desenvolvimento local.
 Genérica: não sabe nada de nenhum projeto. Cada projeto injeta os seus scripts em `/docker-entrypoint-initdb.d`.
 
-## Binário
+## Obter a imagem
 
-O instalador **não está neste repositório**: a licença da Oracle não permite redistribuí-lo.
-
-1. Descarregar `linuxx64_12201_database.zip` em oracle.com (precisa de conta Oracle).
-2. Colocá-lo na raiz deste repositório. O `.gitignore` impede que seja versionado.
-
-## Build
+Para usar a imagem **não é preciso o instalador**: basta fazer pull do ghcr.io.
+O pacote é privado, por isso cada máquina faz login uma vez, com um token *classic* só com `read:packages` (github.com/settings/tokens):
 
 ```bash
-docker build -t oracle-12c:12.2.0.1-se2 .
-docker build --build-arg ORACLE_EDITION=EE -t oracle-12c:12.2.0.1-ee .
-```
-
-A imagem final tem ~7 GB. O build multi-stage garante que o zip não fica em nenhuma camada.
-
-## Build automático (GitHub Actions)
-
-O workflow `.github/workflows/build.yml` descarrega o zip de um link privado, faz o build e publica no ghcr.io.
-
-1. Pôr o zip no Dropbox ou no Google Drive, partilhado como "qualquer pessoa com o link". O link nunca vai para o código.
-2. No repo, em Settings → Secrets and variables → Actions:
-   - secret `ORACLE_ZIP_URL`: o link
-   - variable `ORACLE_ZIP_SHA256`: o resultado de `sha256sum linuxx64_12201_database.zip`
-3. Actions → build → Run workflow (escolher SE2 ou EE).
-4. Confirmar que o pacote `oracle-12c` ficou **privado** (Packages → Package settings).
-
-## Publicar no GitHub Container Registry a partir da máquina local (privado)
-
-A imagem contém o binário da Oracle: o pacote no ghcr.io tem de ficar **privado**.
-
-```bash
-echo "$GITHUB_TOKEN" | docker login ghcr.io -u <utilizador> --password-stdin   # token com write:packages
-docker tag oracle-12c:12.2.0.1-se2 ghcr.io/<utilizador>/oracle-12c:12.2.0.1-se2
-docker push ghcr.io/<utilizador>/oracle-12c:12.2.0.1-se2
+docker login ghcr.io -u <utilizador>
+docker pull ghcr.io/rplinfo/oracle-12c:12.2.0.1-se2
 ```
 
 ## Utilização
@@ -138,6 +111,47 @@ Com `WEB_CONSOLE=true`, mapear a porta 8080:
 - APEX (com `APEX=true`): `http://localhost:8080/apex`, workspace `INTERNAL`, user `ADMIN`, senha `APEX_ADMIN_PWD`
 
 A consola liga e desliga em cada arranque, conforme `WEB_CONSOLE`.
+
+## Construir a imagem
+
+Só é preciso para quem mantém a imagem: gerar uma versão nova ou outra edição (EE). Quem só a usa salta esta secção.
+
+### Instalador
+
+O instalador **não está neste repositório**: a licença da Oracle não permite redistribuí-lo.
+
+1. Descarregar `linuxx64_12201_database.zip` em oracle.com (precisa de conta Oracle).
+2. Colocá-lo na raiz deste repositório. O `.gitignore` impede que seja versionado.
+
+### Build
+
+```bash
+docker build -t oracle-12c:12.2.0.1-se2 .
+docker build --build-arg ORACLE_EDITION=EE -t oracle-12c:12.2.0.1-ee .
+```
+
+A imagem final tem ~7 GB. O build multi-stage garante que o zip não fica em nenhuma camada.
+
+### Build automático (GitHub Actions)
+
+O workflow `.github/workflows/build.yml` descarrega o zip de um link privado, faz o build e publica no ghcr.io.
+
+1. Pôr o zip no Dropbox ou no Google Drive, partilhado como "qualquer pessoa com o link". O link nunca vai para o código.
+2. No repo, em Settings → Secrets and variables → Actions:
+   - secret `ORACLE_ZIP_URL`: o link
+   - variable `ORACLE_ZIP_SHA256`: o resultado de `sha256sum linuxx64_12201_database.zip`
+3. Actions → build → Run workflow (escolher SE2 ou EE).
+4. Confirmar que o pacote `oracle-12c` ficou **privado** (Packages → Package settings).
+
+### Publicar no GitHub Container Registry a partir da máquina local (privado)
+
+A imagem contém o binário da Oracle: o pacote no ghcr.io tem de ficar **privado**.
+
+```bash
+echo "$GITHUB_TOKEN" | docker login ghcr.io -u <utilizador> --password-stdin   # token com write:packages
+docker tag oracle-12c:12.2.0.1-se2 ghcr.io/<utilizador>/oracle-12c:12.2.0.1-se2
+docker push ghcr.io/<utilizador>/oracle-12c:12.2.0.1-se2
+```
 
 ## Problemas conhecidos
 
