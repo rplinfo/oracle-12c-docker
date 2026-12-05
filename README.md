@@ -7,13 +7,13 @@ Genérica: não sabe nada de nenhum projeto. Cada projeto injeta os seus scripts
 
 ## Obter a imagem
 
-Para usar a imagem **não é preciso o instalador**: basta fazer pull do ghcr.io.
-O pacote é privado, por isso cada máquina faz login uma vez, com um token *classic* só com `read:packages` (github.com/settings/tokens):
+Para usar a imagem **não é preciso o instalador nem login**: basta fazer pull do ghcr.io.
 
 ```bash
-docker login ghcr.io -u <utilizador>
 docker pull ghcr.io/rplinfo/oracle-12c:12.2.0.1-se2
 ```
+
+Ao usar a imagem, cada um é responsável por cumprir a licença do Oracle Database.
 
 ## Utilização
 
@@ -120,7 +120,9 @@ Só é preciso para quem mantém a imagem: gerar uma versão nova ou outra ediç
 
 O instalador **não está neste repositório**: a licença da Oracle não permite redistribuí-lo.
 
-1. Descarregar `linuxx64_12201_database.zip` em oracle.com (precisa de conta Oracle).
+1. Descarregar `linuxx64_12201_database.zip` (Oracle Database 12c Release 2, 12.2.0.1.0, Linux x86-64) em
+   <https://www.oracle.com/technetwork/cn/database/enterprise-edition/downloads/oracle12c-linux-12201-3608234-zhs.html>
+   (precisa de conta Oracle e de aceitar a licença).
 2. Colocá-lo na raiz deste repositório. O `.gitignore` impede que seja versionado.
 
 ### Build
@@ -141,11 +143,9 @@ O workflow `.github/workflows/build.yml` descarrega o zip de um link privado, fa
    - secret `ORACLE_ZIP_URL`: o link
    - variable `ORACLE_ZIP_SHA256`: o resultado de `sha256sum linuxx64_12201_database.zip`
 3. Actions → build → Run workflow (escolher SE2 ou EE).
-4. Confirmar que o pacote `oracle-12c` ficou **privado** (Packages → Package settings).
+4. Confirmar a visibilidade do pacote `oracle-12c` em Packages → Package settings.
 
-### Publicar no GitHub Container Registry a partir da máquina local (privado)
-
-A imagem contém o binário da Oracle: o pacote no ghcr.io tem de ficar **privado**.
+### Publicar no GitHub Container Registry a partir da máquina local
 
 ```bash
 echo "$GITHUB_TOKEN" | docker login ghcr.io -u <utilizador> --password-stdin   # token com write:packages
