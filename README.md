@@ -51,11 +51,17 @@ Imagem Docker do **Oracle Database 12c Release 2 (12.2.0.1)**, Standard Edition 
 
 ### 1. Descarregar o instalador
 
-Descarregar o **Oracle Database 12c Release 2 (12.2.0.1.0) para Linux x86-64**, ficheiro `linuxx64_12201_database.zip`, em:
+O instalador é o **Oracle Database 12c Release 2 (12.2.0.1.0) para Linux x86-64** (`linuxx64_12201_database.zip`, 3,2 GB). A Oracle já não tem página de download em inglês para esta versão. Pode obter-se de duas formas, ambas com conta Oracle e aceitação da licença:
 
-<https://www.oracle.com/technetwork/cn/database/enterprise-edition/downloads/oracle12c-linux-12201-3608234-zhs.html>
+- **Oracle Software Delivery Cloud** (em inglês): <https://edelivery.oracle.com>. Pesquisar por *Oracle Database Enterprise Edition*, escolher a release 12.2.0.1.0 e a plataforma Linux x86-64. O ficheiro vem com um nome do tipo `V<número>-01.zip`: renomeá-lo para `linuxx64_12201_database.zip`.
+- **Página de downloads da Oracle China** (em chinês, com o mesmo ficheiro): <https://www.oracle.com/technetwork/cn/database/enterprise-edition/downloads/oracle12c-linux-12201-3608234-zhs.html>
 
-É preciso ter conta Oracle e aceitar a licença. O instalador não está neste repositório porque a licença da Oracle não permite redistribuí-lo.
+Confirmar a integridade do ficheiro:
+
+```bash
+sha256sum linuxx64_12201_database.zip
+# 96ed97d21f15c1ac0cce3749da6c3dac7059bb60672d76b008103fc754d22dde
+``` O instalador não está neste repositório porque a licença da Oracle não permite redistribuí-lo.
 
 ### 2. Construir
 
