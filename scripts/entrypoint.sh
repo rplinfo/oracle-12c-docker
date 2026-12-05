@@ -17,6 +17,8 @@ set -euo pipefail
 
 DATA="${ORACLE_BASE}/oradata"
 MARKER="${DATA}/.initialized"
+# Fora do volume: só existe depois de os scripts deste arranque terminarem (lido pelo healthcheck).
+READY_FLAG=/tmp/.oracle-ready
 INITDB=/docker-entrypoint-initdb.d
 STARTDB=/docker-entrypoint-startdb.d
 export NLS_LANG=".${CHARACTER_SET}"
@@ -207,6 +209,7 @@ if [ -n "${1:-}" ]; then
     exec "$@"
 fi
 
+rm -f "${READY_FLAG}"
 validate_config
 configure_listener
 
@@ -239,6 +242,7 @@ run_scripts "${STARTDB}" startdb false
 
 # Sem isto o service só aparece no listener ao fim de até 60s (ORA-12514 nas primeiras ligações).
 echo "ALTER SYSTEM REGISTER;" | sql >/dev/null
+touch "${READY_FLAG}"
 log "Database ready to use."
 
 trap shutdown_db INT TERM
