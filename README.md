@@ -7,13 +7,27 @@ Genérica: não sabe nada de nenhum projeto. Cada projeto injeta os seus scripts
 
 ## Obter a imagem
 
-Para usar a imagem **não é preciso o instalador nem login**: basta fazer pull do ghcr.io.
+A imagem **não é distribuída**: cada pessoa descarrega o instalador da Oracle e constrói a sua própria imagem.
+
+### 1. Descarregar o instalador
+
+O instalador **não está neste repositório**: a licença da Oracle não permite redistribuí-lo.
+
+1. Descarregar `linuxx64_12201_database.zip` (Oracle Database 12c Release 2, 12.2.0.1.0, Linux x86-64) em
+   <https://www.oracle.com/technetwork/cn/database/enterprise-edition/downloads/oracle12c-linux-12201-3608234-zhs.html>
+   (precisa de conta Oracle e de aceitar a licença).
+2. Colocá-lo na raiz deste repositório. O `.gitignore` impede que seja versionado.
+
+### 2. Construir
 
 ```bash
-docker pull ghcr.io/rplinfo/oracle-12c:12.2.0.1-se2
+git clone https://github.com/rplinfo/oracle-12c-docker.git && cd oracle-12c-docker
+# copiar para aqui o linuxx64_12201_database.zip
+docker build -t oracle-12c:12.2.0.1-se2 .
+docker build --build-arg ORACLE_EDITION=EE -t oracle-12c:12.2.0.1-ee .
 ```
 
-Ao usar a imagem, cada um é responsável por cumprir a licença do Oracle Database.
+O build demora ~10–20 min e a imagem final tem ~7 GB. O build multi-stage garante que o zip não fica em nenhuma camada.
 
 ## Utilização
 
@@ -23,14 +37,14 @@ Ao usar a imagem, cada um é responsável por cumprir a licença do Oracle Datab
 # Só a base de dados
 docker run -d --name oracle12 -p 1521:1521 -e ORACLE_PWD=MinhaSenha1 \
   -v oracle12_data:/u01/app/oracle/oradata \
-  ghcr.io/rplinfo/oracle-12c:12.2.0.1-se2
+  oracle-12c:12.2.0.1-se2
 
 # Com mais memória e scripts de inicialização
 docker run -d --name oracle12 -p 1521:1521 -e ORACLE_PWD=MinhaSenha1 \
   -e DBCA_TOTAL_MEMORY=4096 \
   -v oracle12_data:/u01/app/oracle/oradata \
   -v "$PWD/initdb":/docker-entrypoint-initdb.d:ro \
-  ghcr.io/rplinfo/oracle-12c:12.2.0.1-se2
+  oracle-12c:12.2.0.1-se2
 
 # Acompanhar o 1.º arranque
 docker logs -f oracle12
@@ -65,7 +79,7 @@ Em vez de um volume Docker, os datafiles podem ficar numa pasta do host. A pasta
 docker run -d --name oracle12 -p 1521:1521 -e ORACLE_PWD=MinhaSenha1 \
   -e ENABLE_OWNERSHIP_FIX=true \
   -v /minha/pasta/oradata:/u01/app/oracle/oradata \
-  ghcr.io/rplinfo/oracle-12c:12.2.0.1-se2
+  oracle-12c:12.2.0.1-se2
 ```
 
 O primeiro arranque cria a BD com o `dbca` e demora 3 a 5 minutos (mais ~5 com `APEX=true`, que instala o APEX). Os arranques seguintes reaproveitam o volume e levam ~20 segundos.
@@ -112,40 +126,22 @@ Com `WEB_CONSOLE=true`, mapear a porta 8080:
 
 A consola liga e desliga em cada arranque, conforme `WEB_CONSOLE`.
 
-## Construir a imagem
+## Build automático e registry privado (opcional)
 
-Só é preciso para quem mantém a imagem: gerar uma versão nova ou outra edição (EE). Quem só a usa salta esta secção.
-
-### Instalador
-
-O instalador **não está neste repositório**: a licença da Oracle não permite redistribuí-lo.
-
-1. Descarregar `linuxx64_12201_database.zip` (Oracle Database 12c Release 2, 12.2.0.1.0, Linux x86-64) em
-   <https://www.oracle.com/technetwork/cn/database/enterprise-edition/downloads/oracle12c-linux-12201-3608234-zhs.html>
-   (precisa de conta Oracle e de aceitar a licença).
-2. Colocá-lo na raiz deste repositório. O `.gitignore` impede que seja versionado.
-
-### Build
-
-```bash
-docker build -t oracle-12c:12.2.0.1-se2 .
-docker build --build-arg ORACLE_EDITION=EE -t oracle-12c:12.2.0.1-ee .
-```
-
-A imagem final tem ~7 GB. O build multi-stage garante que o zip não fica em nenhuma camada.
+Para quem quiser publicar a imagem que construiu num registry seu, para uso próprio ou da sua equipa. A imagem contém o binário da Oracle: o registry tem de ser **privado**.
 
 ### Build automático (GitHub Actions)
 
-O workflow `.github/workflows/build.yml` descarrega o zip de um link privado, faz o build e publica no ghcr.io.
+O workflow `.github/workflows/build.yml` descarrega o zip de um link privado, faz o build e publica no ghcr.io da conta dona do repositório (num fork, a tua).
 
 1. Pôr o zip no Dropbox ou no Google Drive, partilhado como "qualquer pessoa com o link". O link nunca vai para o código.
 2. No repo, em Settings → Secrets and variables → Actions:
    - secret `ORACLE_ZIP_URL`: o link
    - variable `ORACLE_ZIP_SHA256`: o resultado de `sha256sum linuxx64_12201_database.zip`
 3. Actions → build → Run workflow (escolher SE2 ou EE).
-4. Confirmar a visibilidade do pacote `oracle-12c` em Packages → Package settings.
+4. Confirmar que o pacote `oracle-12c` ficou **privado** (Packages → Package settings).
 
-### Publicar no GitHub Container Registry a partir da máquina local
+### Publicar no ghcr.io a partir da máquina local (privado)
 
 ```bash
 echo "$GITHUB_TOKEN" | docker login ghcr.io -u <utilizador> --password-stdin   # token com write:packages

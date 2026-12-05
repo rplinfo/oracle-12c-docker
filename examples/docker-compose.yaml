@@ -1,6 +1,6 @@
 services:
   oracle:
-    image: ghcr.io/rplinfo/oracle-12c:12.2.0.1-se2
+    image: oracle-12c:12.2.0.1-se2   # construída localmente (ver README)
     container_name: oracle-12c
     ports:
       - "1521:1521"
